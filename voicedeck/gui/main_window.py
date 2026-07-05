@@ -23,9 +23,11 @@ from ..audio import AudioRecorder, AudioDevice, RecorderError
 from ..stt import Transcriber, TranscriberError
 from ..stt.openai_client import create_transcriber
 from ..config import AppConfig
+from ..history import TranscriptHistory
 from ..keyring_storage import get_api_key
 from .styles import DARK_STYLESHEET
 from .settings_dialog import SettingsDialog
+from .history_dialog import HistoryDialog
 from .hotmic_panel import HotMicPanel
 from .widgets import RecordButton, LevelMeter, LEDIndicator
 
@@ -59,6 +61,7 @@ class MainWindow(QMainWindow):
 
         self.config = config
         self.transcriber = transcriber
+        self.history = TranscriptHistory()
         self.recorder = AudioRecorder(
             sample_rate=config.audio.sample_rate,
             channels=config.audio.channels,
@@ -110,6 +113,11 @@ class MainWindow(QMainWindow):
         """)
         top_bar.addWidget(title_label)
         top_bar.addStretch()
+
+        self.history_btn = QPushButton("History")
+        self.history_btn.setObjectName("settingsButton")
+        self.history_btn.clicked.connect(self._open_history)
+        top_bar.addWidget(self.history_btn)
 
         self.settings_btn = QPushButton("Settings")
         self.settings_btn.setObjectName("settingsButton")
@@ -201,7 +209,9 @@ class MainWindow(QMainWindow):
         layout.addLayout(btn_layout)
 
         # Hot mic panel
-        self.hotmic_panel = HotMicPanel(self.config, self.transcriber, self)
+        self.hotmic_panel = HotMicPanel(
+            self.config, self.transcriber, self.history, self
+        )
         self.hotmic_panel.active_changed.connect(self._on_hotmic_changed)
         layout.addWidget(self.hotmic_panel)
 
@@ -251,6 +261,11 @@ class MainWindow(QMainWindow):
         """Open the settings dialog."""
         dialog = SettingsDialog(self.config, self)
         dialog.settings_changed.connect(self._on_settings_changed)
+        dialog.exec()
+
+    def _open_history(self):
+        """Open the transcript history browser."""
+        dialog = HistoryDialog(self.history, self)
         dialog.exec()
 
     @Slot()
@@ -503,6 +518,7 @@ class MainWindow(QMainWindow):
     @Slot(str)
     def _on_transcription_complete(self, transcript: str):
         """Handle successful transcription."""
+        self.history.append(transcript, source="record")
         self.transcript_edit.setPlainText(transcript)
         self._set_status("Ready", "green")
         self._cleanup_audio()

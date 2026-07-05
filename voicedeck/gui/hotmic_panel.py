@@ -16,6 +16,7 @@ from PySide6.QtWidgets import (
 
 from ..audio.vad_recorder import VADRecorder
 from ..config import AppConfig
+from ..history import TranscriptHistory
 from ..integrations.claude_grid import ClaudeGridBridge
 from ..integrations.session_matcher import SessionMatcher
 from ..stt import Transcriber, TranscriberError
@@ -62,12 +63,14 @@ class HotMicPanel(QWidget):
         self,
         config: AppConfig,
         transcriber: Transcriber,
+        history: TranscriptHistory,
         parent: Optional[QWidget] = None,
     ):
         super().__init__(parent)
 
         self._config = config
         self._transcriber = transcriber
+        self._history = history
         self._bridge = ClaudeGridBridge()
         self._matcher = SessionMatcher(min_confidence=config.hotmic.match_confidence)
         self._vad: Optional[VADRecorder] = None
@@ -410,6 +413,7 @@ class HotMicPanel(QWidget):
             full_text = " ".join(self._accumulated_text)
             self._accumulated_text.clear()
             self._accumulation_timer.stop()
+            self._history.append(full_text, source="hotmic")
             self._dispatch_text(full_text, press_enter=press_enter)
         else:
             # Just the stop word with empty buffer — clear/cancel

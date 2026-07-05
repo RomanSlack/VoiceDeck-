@@ -567,6 +567,35 @@ QMessageBox QLabel {
 }
 
 /* ============================================
+   List Widget - History entries
+   ============================================ */
+
+QListWidget {
+    background-color: #18181c;
+    border: 1px solid #2a2a32;
+    border-radius: 5px;
+    padding: 4px;
+    color: #c5c5ca;
+    font-size: 12px;
+    outline: none;
+}
+
+QListWidget::item {
+    padding: 8px 10px;
+    border-radius: 4px;
+    margin: 1px 0;
+}
+
+QListWidget::item:hover {
+    background-color: #202028;
+}
+
+QListWidget::item:selected {
+    background-color: #2a3a48;
+    color: #ffffff;
+}
+
+/* ============================================
    Tool Tips
    ============================================ */
 
